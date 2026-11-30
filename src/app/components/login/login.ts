@@ -40,6 +40,12 @@ export class Login implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   async ngOnInit() {
+    // ANTI-CACHÉ: Bloquear botón "Atrás" del navegador
+    history.pushState(null, '', window.location.href);
+    window.onpopstate = function () {
+      history.go(1);
+    };
+
     this.alumnasCache = await this.firebaseService.getColeccion('alumnas');
   }
 
@@ -105,7 +111,7 @@ export class Login implements OnInit {
       this.mensaje = "Error al consultar.";
     } finally {
       this.cargando = false;
-      this.cdr.detectChanges(); // Forzar actualización visual
+      this.cdr.detectChanges();
     }
   }
 
@@ -116,9 +122,8 @@ export class Login implements OnInit {
   }
 
   // ==========================================
-  // APARTAR SALA (Adaptado de app.js)
+  // APARTAR SALA
   // ==========================================
-  
   async consultarMaestroApartar() {
     if (!this.matriculaApartar) {
       this.mensajeApartarLogin = "Ingresa tu matrícula.";
@@ -142,7 +147,7 @@ export class Login implements OnInit {
       console.error(error);
       this.mensajeApartarLogin = "Error al consultar.";
     } finally {
-      this.cdr.detectChanges(); // Forzar actualización visual
+      this.cdr.detectChanges();
     }
   }
 
@@ -152,7 +157,6 @@ export class Login implements OnInit {
       return;
     }
 
-    // Validación de horas exacta de tu app.js
     const [horasEnt, minutosEnt] = this.horaEntradaApartar.split(':').map(Number);
     const [horasSal, minutosSal] = this.horaSalidaApartar.split(':').map(Number);
     const totalMinutosEntrada = (horasEnt * 60) + minutosEnt;
@@ -179,7 +183,6 @@ export class Login implements OnInit {
       
       this.mensajeApartar = "✓ Sala apartada correctamente. Cerrando...";
       
-      // Limpiar formulario igual que en app.js
       this.matriculaApartar = '';
       this.datosMaestroApartar = null;
       this.fechaApartar = '';
@@ -189,12 +192,17 @@ export class Login implements OnInit {
       setTimeout(() => {
         this.mensajeApartar = "";
       }, 2500);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      this.mensajeApartar = "No se pudo apartar la sala.";
+      // Capturamos el mensaje de choque de horario
+      if (error.message && error.message.includes('ya está apartada')) {
+        this.mensajeApartar = error.message;
+      } else {
+        this.mensajeApartar = "No se pudo apartar la sala.";
+      }
     } finally {
       this.cargandoApartar = false;
-      this.cdr.detectChanges(); // Forzar actualización visual
+      this.cdr.detectChanges();
     }
   }
 
@@ -218,11 +226,14 @@ export class Login implements OnInit {
 
     try {
       await this.firebaseService.registrarVisita(datos);
-      this.mensajeVisita = "✓ Visita registrada. Cerrando sesión...";
+      
+      this.mensajeVisita = "✓ Tu visita ha quedado registrada exitosamente.";
+      
       setTimeout(() => {
         localStorage.clear();
         this.router.navigate(['/']);
-      }, 1500);
+      }, 3000);
+
     } catch (error) {
       this.mensajeVisita = "Error al registrar visita.";
     } finally {

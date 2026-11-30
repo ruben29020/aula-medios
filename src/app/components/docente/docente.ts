@@ -15,6 +15,9 @@ export class Docente implements OnInit {
   nombreDocente: string = '';
   visitas: any[] = [];
   mensajeVisita: string = '';
+  
+  // Variable para ocultar la tabla
+  mostrarTablaVisitas: boolean = false;
 
   private firebaseService = inject(FirebaseService);
   private router = inject(Router);
@@ -32,7 +35,6 @@ export class Docente implements OnInit {
     try {
       const datosCrudos = await this.firebaseService.getVisitas();
       
-      // Formateamos los datos antes de mostrarlos
       this.visitas = datosCrudos.map(v => ({
         ...v,
         entrada: this.formatearFecha(v.entrada),
